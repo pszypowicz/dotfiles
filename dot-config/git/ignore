@@ -24,3 +24,5 @@ docs/superpowers/
 .zsh_sessions/
 .bash_history
 **/zsh/history
+
+**/.claude/settings.local.json
