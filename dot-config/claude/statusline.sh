@@ -59,17 +59,23 @@ if [[ -n "$TMUX_PANE" ]]; then
   # does not have to carry it. Sizes print as "1M" or "200k", and the fill joins
   # them as "C:1M:5%".
   #
+  # The fill is total_input_tokens as a share of that size. The payload's
+  # used_percentage measures against the auto-compact window, which can be
+  # smaller than the size the label names.
+  #
   # The percent sign is part of the value. A tmux #{?...} conditional reads a
   # bare "0" as false, which would hide the number on a fresh session. The fill
   # is absent until the first assistant reply sets a token count.
   CONTEXT=$(echo "$INPUT" | jq -r '
     .context_window.context_window_size as $size
-    | .context_window.used_percentage as $fill
+    | .context_window.total_input_tokens as $used
     | [ (if $size == null then empty
          elif $size >= 1000000 then "C:" + ($size / 1000000 | tostring) + "M"
          elif $size >= 1000 then "C:" + ($size / 1000 | round | tostring) + "k"
          else "C:" + ($size | tostring) end),
-        (if $fill == null then empty else ($fill | tostring) + "%" end) ]
+        (if ($size // 0) > 0 and ($used // 0) > 0
+         then ($used * 100 / $size | round | tostring) + "%"
+         else empty end) ]
     | join(":")')
   tmux set-option -p -t "$TMUX_PANE" @claude_context "$CONTEXT"
 
