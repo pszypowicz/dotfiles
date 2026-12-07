@@ -217,7 +217,8 @@
     "i-have-adhd@i-have-adhd": true,
     "timestamps@claude-skills": true,
     "sequester@sequester": true,
-    "unifi@claude-skills": true
+    "unifi@claude-skills": true,
+    "ha-integration-upgrade@claude-skills": true
   },
   "extraKnownMarketplaces": {
     "claude-skills": {
