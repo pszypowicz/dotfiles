@@ -71,7 +71,7 @@ brew "zoxide"
 brew "zsh-autosuggestions"
 brew "zsh-syntax-highlighting"
 # SketchyBar runs from the tap build until upstream ships the fix for clicks while the macOS 27 auto-hidden menu bar is hidden (FelixKratz/SketchyBar#892).
-# To switch, run `brew services stop sketchybar`, then `brew uninstall felixkratz/formulae/sketchybar`. Uninstalling does not stop the service, so the old bar would keep the lock file. If the formula is already gone but its service is still loaded, `brew services cleanup` removes it.
+# To switch, run `brew services stop sketchybar`, then `brew uninstall felixkratz/formulae/sketchybar`. Uninstalling does not stop the service, so the old bar would keep the lock file. If the formula is already gone but its service is still loaded, `brew services cleanup` skips it, so run `launchctl bootout gui/$(id -u)/sh.brew.sketchybar` and delete ~/Library/LaunchAgents/sh.brew.sketchybar.plist.
 # To switch back, run `brew services stop sketchybar-personal` and `brew uninstall sketchybar-personal`, restore the upstream line below, and change the service name in bootstrap (restart and start steps) back to sketchybar.
 # brew "felixkratz/formulae/sketchybar", trusted: true
 brew "pszypowicz/tap/sketchybar-personal", trusted: true
