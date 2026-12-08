@@ -276,7 +276,7 @@ step_stow() {
     # the remaining steps do not depend on the bar.
     if pgrep -xq sketchybar; then
         echo "Restarting sketchybar..."
-        brew services restart sketchybar ||
+        brew services restart sketchybar-personal ||
             echo "sketchybar restart failed, continuing without it." >&2
     fi
 }
@@ -323,7 +323,7 @@ step_services() {
     # edits on a restart, so it also belongs here rather than in the Brewfile.
     echo "Starting services..."
     brew services start colima
-    brew services start sketchybar
+    brew services start sketchybar-personal
 }
 
 step_npm() {

@@ -70,7 +70,8 @@ brew "yt-dlp"
 brew "zoxide"
 brew "zsh-autosuggestions"
 brew "zsh-syntax-highlighting"
-brew "felixkratz/formulae/sketchybar", trusted: true
+# brew "felixkratz/formulae/sketchybar", trusted: true   # disabled until upstream releases the fix for clicks while the macOS 27 auto-hidden menu bar is hidden (FelixKratz/SketchyBar#892); uninstall the upstream formula first
+brew "pszypowicz/tap/sketchybar-personal", trusted: true
 brew "pszypowicz/tap/tmux-gestures", trusted: true
 # cask "nikitabobko/tap/aerospace", trusted: true   # disabled while dogfooding the bsp fork build below
 cask "pszypowicz/tap/aerospace-bsp", trusted: true
