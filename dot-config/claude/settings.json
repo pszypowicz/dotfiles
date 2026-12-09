@@ -228,7 +228,8 @@
     "timestamps@claude-skills": true,
     "sequester@sequester": true,
     "unifi@claude-skills": true,
-    "ha-integration-upgrade@claude-skills": true
+    "ha-integration-upgrade@claude-skills": true,
+    "ampio@claude-skills": true
   },
   "extraKnownMarketplaces": {
     "claude-skills": {
