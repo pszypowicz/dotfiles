@@ -13,6 +13,7 @@
     "ENABLE_PROMPT_CACHING_1H": "1",
     "CLAUDE_CODE_ENABLE_AWAY_SUMMARY": "1",
     "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1",
+    "SIMPLE_ENGLISH_LINT_EXCLUDE": "~/.config/claude/*",
     "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1"
   },
   "attribution": {
