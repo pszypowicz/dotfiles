@@ -1,11 +1,17 @@
 # Interactive shells only.
 
-# Ghostty windows are viewports onto tmux sessions: tmux-attach-next picks
-# the most recently used session that no client is showing, so no session
-# appears in two windows. SSH clients run the same helper remotely. Other
-# terminals, such as the VS Code one, skip this.
-if [[ -z "$TMUX" && "$TERM_PROGRAM" == ghostty && -x $HOME/.local/bin/tmux-attach-next ]] &&
-    command -v tmux >/dev/null 2>&1; then
+# Ghostty windows and ssh or mosh logins are viewports onto tmux sessions:
+# tmux-attach-next picks the most recently used session that no client is
+# showing, so no session appears in two windows. sshd passes no
+# TERM_PROGRAM, so a login from a client such as Blink has none. Terminals
+# that set another TERM_PROGRAM, such as the VS Code one, skip this, also
+# when they reach this machine over ssh. A client that runs
+# tmux-attach-next as the remote command starts no interactive shell and
+# never reads this file.
+if [[ -z "$TMUX" && -x $HOME/.local/bin/tmux-attach-next ]] &&
+    command -v tmux >/dev/null 2>&1 &&
+    { [[ "$TERM_PROGRAM" == ghostty ]] ||
+        { [[ -z "$TERM_PROGRAM" ]] && "$HOME/.local/bin/over-ssh"; }; }; then
     exec "$HOME/.local/bin/tmux-attach-next"
 fi
 

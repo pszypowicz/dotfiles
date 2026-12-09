@@ -5,9 +5,9 @@
 # no session appears in two windows. When every session is already on
 # screen, start scratch, or an unnamed session when scratch exists.
 #
-# .zshrc runs it for each Ghostty window, and an SSH client runs it on this
-# machine (ssh -t host 'exec zsh -lc tmux-attach-next'), so local and remote
-# windows share one rule.
+# .zshrc runs it for each Ghostty window and each ssh or mosh login, and an
+# SSH client can also run it as the remote command (ssh -t host 'exec zsh -lc
+# tmux-attach-next'), so local and remote windows share one rule.
 set -euo pipefail
 
 PROGRAM=$(basename "$0")
