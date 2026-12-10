@@ -114,6 +114,14 @@ Applies to any repo with branch protection, required status checks/reviews, or p
 - **Never force-push a branch that an open PR against an upstream repo points at.** The branch sits on my fork and carries no protection, so the push succeeds and nothing warns you. The damage lands on the upstream PR. Review threads detach from their lines, "changes since your last review" stops working, and commits a reviewer already read can vanish. Add a new commit on top instead, even when the history gets ugly - the maintainer squashes on merge anyway. If the history genuinely has to be rewritten (a leaked secret, a botched rebase), stop and ask me first. Name the branch and the PR number. This covers `git push -f`, `--force-with-lease`, and amend-then-push. It holds until the PR is merged or closed. Before any force-push, check for an open PR on that branch: `gh pr list --head <branch> --state open`.
 - **Default at a policy gate**: open a draft PR (per PR defaults). Even on solo repos the policy exists for a reason (CI coverage, reviewable history, reversibility). Unless I explicitly waive it for the specific change, follow it.
 
+## Version numbers in changelogs
+
+Applies to any PR that adds a changelog section, bumps a version, or names the tag it will be released as.
+
+- **Number from the target branch only.** The new version is the next one after the latest version on the target branch. If `main` ends at `v24.5.2`, a fix is `v24.5.3`, whatever other open PRs claim.
+- **Never skip a number to make room for concurrent PRs.** A changelog never jumps from `v24.5.2` to `v24.5.4`.
+- **The first PR to merge claims the version.** When another PR merges first with the same number, rebase onto the target branch and move this PR's section to the next free version.
+
 ## SSH and secrets go through Sequester
 
 My SSH keys and API tokens live in Sequester, and using them can need my approval in person. Load the `sequester:sequester` skill before running ssh or git over SSH, or anything that needs a token from a profile. Even before it loads, make one attempt with a timeout of about two minutes, never fall back to another key, HTTPS, or a token, and never print a secret.
