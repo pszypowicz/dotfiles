@@ -21,12 +21,10 @@ Cheat sheet for the key bindings in `dot-config/aerospace/aerospace.toml`. Every
 
 ## Workspaces
 
-| Shortcut         | What it does                                    |
-| ---------------- | ----------------------------------------------- |
-| `Opt+1` .. `9`   | Jump to workspace 1 through 9.                  |
-| `Opt+Shift+1..9` | Send the focused window to that workspace.      |
-| `Opt+Tab`        | Toggle between the two most recent workspaces.  |
-| `Opt+Shift+Tab`  | Move the current workspace to the next monitor. |
+| Shortcut         | What it does                               |
+| ---------------- | ------------------------------------------ |
+| `Opt+1` .. `9`   | Jump to workspace 1 through 9.             |
+| `Opt+Shift+1..9` | Send the focused window to that workspace. |
 
 Some apps go to a fixed workspace at launch.
 
