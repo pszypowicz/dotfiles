@@ -16,6 +16,8 @@ export AEROWORKSPACE_8=󰎻
 export AEROWORKSPACE_9=󰎾
 
 export AEROSPACE_DOWN=󰀦
+export WINDOW_FLOATING=󰖲
+export WINDOW_FULLSCREEN=󰊓
 
 export CHECK=󰄬
 export QUIT=󰅙
