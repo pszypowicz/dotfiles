@@ -230,7 +230,8 @@
     "sequester@sequester": true,
     "unifi@claude-skills": true,
     "ha-integration-upgrade@claude-skills": true,
-    "ampio@claude-skills": true
+    "ampio@claude-skills": true,
+    "fork-rebase@claude-skills": true
   },
   "extraKnownMarketplaces": {
     "claude-skills": {
