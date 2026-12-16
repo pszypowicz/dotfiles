@@ -147,7 +147,8 @@ and worth saying clearly rather than padding.
 
 For each proposed edit, confirm with the user first, then make it in the correct
 repo (main vs the right overlay). Edits follow the user's house rules: ASCII only,
-no em dashes or `--` as prose punctuation, no attribution/AI mentions, and new
+no em dashes, en dashes, double hyphens, or spaced hyphens as prose punctuation,
+no attribution/AI mentions, and new
 env keys go inside the existing `settings.json` `env` block matching its style.
 
 After edits, note whether a re-stow is needed (step 7).
