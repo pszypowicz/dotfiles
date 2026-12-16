@@ -95,7 +95,12 @@ if [ -z "$betterleaks" ]; then
   exit 1
 fi
 
-common=(--no-banner --log-level warn --redact --verbose --exit-code "$LEAK_EXIT")
+common=(--no-banner --log-level warn --redact --exit-code "$LEAK_EXIT")
+
+# betterleaks reads git changes as a patch on stdin. Fixed prefixes and no
+# external diff or textconv keep the patch in the format its parser expects,
+# whatever the user's git config says.
+patch_opts=(--no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/)
 
 # check STATUS SUBJECT - report a non-zero scan status and return 1.
 check() {
@@ -115,7 +120,7 @@ check() {
 
 case "$event" in
   pre-commit)
-    "$betterleaks" git --pre-commit --staged "${common[@]}" .
+    git diff --cached "${patch_opts[@]}" | "$betterleaks" stdin --git-diff "${common[@]}"
     check $? "the staged changes"
     ;;
 
@@ -157,13 +162,10 @@ case "$event" in
         exclude+=("--remotes=$remote")
       fi
 
-      log_opts="$local_sha"
-      if [ ${#exclude[@]} -gt 0 ]; then
-        log_opts="$log_opts --not ${exclude[*]}"
-      fi
-
-      # The ref list arrives on stdin, so betterleaks must not read from it.
-      "$betterleaks" git "${common[@]}" --log-opts="$log_opts" . </dev/null
+      # The ref list arrives on stdin, so git must not read from it.
+      git log -p --no-decorate --pretty=medium "${patch_opts[@]}" \
+        "$local_sha" --not ${exclude[@]+"${exclude[@]}"} </dev/null |
+        "$betterleaks" stdin --git-diff "${common[@]}"
       check $? "the commits for ${remote_ref:-$local_ref}" || failed=1
     done
     exit "$failed"

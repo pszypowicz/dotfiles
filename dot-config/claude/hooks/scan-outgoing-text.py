@@ -174,26 +174,28 @@ def scan(betterleaks, data):
     """Return (rule, line) pairs that betterleaks reports for the data."""
     try:
         result = subprocess.run(
-            [betterleaks, 'stdin', '--no-banner', '--log-level', 'error',
-             '--redact', '--ignore-gitleaks-allow',
-             '--exit-code', str(LEAK_EXIT),
-             '--report-format', 'json', '--report-path', '-'],
+            [betterleaks, 'stdin', '--silent', '--log-level', 'error',
+             '--redact', '--no-allow-signatures',
+             '--exit-code', str(LEAK_EXIT), '--output', '-'],
             input=data, capture_output=True, timeout=SCAN_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired as error:
         raise ScanError(f'betterleaks ran longer than {SCAN_TIMEOUT_SECONDS}s') from error
     except OSError as error:
         raise ScanError(f'betterleaks could not start: {error}') from error
-    if result.returncode == 0:
-        return []
-    if result.returncode != LEAK_EXIT:
+    if result.returncode not in (0, LEAK_EXIT):
         detail = result.stderr.decode(errors='replace').strip().splitlines()
         raise ScanError(f'betterleaks exited {result.returncode}: '
                         f'{detail[-1] if detail else "no output"}')
     try:
-        findings = json.loads(result.stdout or b'[]')
-    except ValueError as error:
-        raise ScanError('betterleaks returned a report that is not JSON') from error
-    return [(f.get('RuleID', 'unknown-rule'), f.get('StartLine')) for f in findings]
+        report = json.loads(result.stdout)
+        state = report['scan']['state']
+        findings = report['findings']
+    except (ValueError, KeyError, TypeError) as error:
+        raise ScanError('betterleaks returned a report this hook cannot read') from error
+    if state != 'complete':
+        raise ScanError(f'betterleaks reported the scan as {state}')
+    return [(f.get('rule_id', 'unknown-rule'), (f.get('location') or {}).get('start_line'))
+            for f in findings]
 
 
 def main():
