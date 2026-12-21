@@ -1,6 +1,6 @@
 # Dotfiles
 
-Personal macOS configuration, managed with GNU Stow. One `./bootstrap` run installs the packages, links the configs into `$HOME`, starts the services, writes the macOS defaults, and opens the machine to remote access.
+Personal macOS config, managed with GNU Stow. One `./bootstrap` run installs the packages, links the configs into `$HOME`, and starts the services. It also writes the macOS defaults and opens the machine to remote access.
 
 ## What is included
 
@@ -49,7 +49,7 @@ Until then, the page shows a reminder instead of the summary.
 | Step       | What it does                                                                         |
 | ---------- | ------------------------------------------------------------------------------------ |
 | `touchid`  | Install `/etc/pam.d/sudo_local` so that sudo accepts Touch ID.                       |
-| `brew`     | Install Homebrew if it is absent, then install the Brewfile packages.                |
+| `brew`     | If Homebrew is absent, install it. Then install the Brewfile packages.               |
 | `stow`     | Symlink the configs into the home directory.                                         |
 | `codex`    | Install public Codex defaults and hooks with sudo only for missing or changed files. |
 | `services` | Start the Homebrew services that need the stowed config (colima, sketchybar).        |
@@ -73,9 +73,9 @@ The step compares the file before it calls sudo, so a run that finds the file cu
 It runs before every other step, which turns their own password prompts into a touch.
 Apple Watch cannot answer a sudo prompt. macOS routes watch approval through `pam_localauthentication.so` with the `continuityunlock` argument, and that module needs an authentication context that sudo does not supply.
 
-The `codex` step installs the public configuration and hook scripts from `etc/codex/` into `/etc/codex/`.
+The `codex` step installs the public config and hook scripts from `etc/codex/` into `/etc/codex/`.
 It compares each file before calling sudo and skips files whose contents match.
-Private settings stay in `$CODEX_HOME/config.toml` and take priority over the public defaults.
+Private config stays in `$CODEX_HOME/config.toml` and takes priority over the public defaults.
 
 The `stow` step writes `$CODEX_HOME/AGENTS.md`, which holds the Codex instructions.
 `build-codex-agents-md` copies the Claude Code instruction file and its imports into that file, then appends `dot-config/codex/AGENTS.extra.md`.
@@ -84,7 +84,7 @@ Do not edit `AGENTS.md`, because the next run of `build-codex-agents-md` replace
 
 The public defaults select high reasoning effort, enable Vim editing and terminal bells, and disable analytics.
 The force-push hook refuses recognized shell commands that rewrite branches with open GitHub pull requests.
-It also refuses those commands when GitHub cannot return the pull request state.
+When GitHub cannot return the pull request state, the hook also refuses those commands.
 The guard inspects shell text and does not cover every way to invoke Git.
 The two secret guards described under [Secret scanning](#secret-scanning) run before each shell command as well.
 
@@ -131,17 +131,17 @@ Both guards read the shell text, so a command run from a script or an alias gets
 
 ## Layout
 
-| Path             | Target          | Contents                                            |
-| ---------------- | --------------- | --------------------------------------------------- |
-| `dot-zshenv`     | `~/.zshenv`     | Sets `ZDOTDIR` and hands off to `dot-config/zsh/`.  |
-| `dot-config/`    | `~/.config/`    | Tool config, one directory per tool.                |
-| `dot-local/bin/` | `~/.local/bin/` | Scripts on `PATH`.                                  |
-| `dot-ssh/`       | `~/.ssh/`       | SSH client config.                                  |
-| `bootstrap`      | not stowed      | The installer.                                      |
-| `etc/`           | not stowed      | Public system configuration installed by bootstrap. |
-| `macos/defaults` | not stowed      | The `defaults write` calls.                         |
-| `macos/sharing`  | not stowed      | The Remote Login and AC sleep switches.             |
-| `docs/`          | not stowed      | Cheat sheets.                                       |
+| Path             | Target          | Contents                                           |
+| ---------------- | --------------- | -------------------------------------------------- |
+| `dot-zshenv`     | `~/.zshenv`     | Sets `ZDOTDIR` and hands off to `dot-config/zsh/`. |
+| `dot-config/`    | `~/.config/`    | Tool config, one directory per tool.               |
+| `dot-local/bin/` | `~/.local/bin/` | Scripts on `PATH`.                                 |
+| `dot-ssh/`       | `~/.ssh/`       | SSH client config.                                 |
+| `bootstrap`      | not stowed      | The installer.                                     |
+| `etc/`           | not stowed      | Public system config installed by bootstrap.       |
+| `macos/defaults` | not stowed      | The `defaults write` calls.                        |
+| `macos/sharing`  | not stowed      | The Remote Login and AC sleep switches.            |
+| `docs/`          | not stowed      | Cheat sheets.                                      |
 
 `.stow-local-ignore` lists the paths that stow skips.
 
@@ -159,8 +159,8 @@ Both guards read the shell text, so a command run from a script or an alias gets
 
 ## Docs
 
-- [STOW.md](docs/STOW.md) - how stow makes the symlinks, and how to add one by hand
-- [TMUX.md](docs/TMUX.md) - sessions, windows, panes, and the Ghostty viewport model
-- [ZSH-SHORTCUTS.md](docs/ZSH-SHORTCUTS.md) - fzf pickers, autosuggestions, and vi mode
-- [AEROSPACE-SHORTCUTS.md](docs/AEROSPACE-SHORTCUTS.md) - tiling bindings and service mode
-- [MACOS-SHORTCUTS.md](docs/MACOS-SHORTCUTS.md) - native window, desktop, and app shortcuts
+- [STOW.md](docs/STOW.md) shows how stow makes the symlinks and how to add one by hand.
+- [TMUX.md](docs/TMUX.md) shows sessions, windows, panes, and the Ghostty viewport model.
+- [ZSH-SHORTCUTS.md](docs/ZSH-SHORTCUTS.md) shows the fzf pickers, autosuggestions, and vi mode.
+- [AEROSPACE-SHORTCUTS.md](docs/AEROSPACE-SHORTCUTS.md) shows the tiling bindings and service mode.
+- [MACOS-SHORTCUTS.md](docs/MACOS-SHORTCUTS.md) shows the native window, desktop, and app shortcuts.
