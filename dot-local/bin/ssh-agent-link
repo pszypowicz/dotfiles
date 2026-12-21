@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+#
+# ssh-agent-link - point a fixed path at an ssh agent socket once the agent
+# proves that it signs.
+#
+# sshd gives the forwarded agent socket a new random name on every login, and
+# a process that started before that login never learns the new name. A tmux
+# pane attached from a phone therefore cannot reach the agent that the phone
+# forwarded. ssh_config names the link instead of the socket, so those panes
+# keep working.
+#
+# The link moves only after the agent signs something. Listing a key and
+# signing with it are separate permissions. A forwarded agent can answer the
+# list request and refuse every signature, and macOS keeps an empty launchd
+# agent whose socket answers a list request with nothing at all. ssh talks to
+# one agent per connection and cannot fall back to another, so a link that
+# names an agent which will not sign turns every affected host into a failed
+# connection. Proving the signature first keeps that failure out of ssh.
+#
+# A destination-constrained key refuses the test signature, so an agent that
+# holds only such keys never gets the link from this script.
+set -euo pipefail
+
+PROGRAM=$(basename "$0")
+PROBE_TIMEOUT=5
+
+usage() {
+    cat <<EOF
+$PROGRAM - point a fixed path at an ssh agent socket once the agent signs.
+
+Lists the keys of the agent and asks it to sign with the first one. If the
+agent signs, the link is pointed at the socket. Nothing is probed when the
+link already names the socket.
+
+Exits 0 when the link names the socket, 1 when the socket is missing or the
+agent does not sign, and 2 for a usage error.
+
+Usage:
+  $PROGRAM --socket <path> [--link <path>] [--delay <seconds>]
+  $PROGRAM --help
+
+Options:
+  -s, --socket <path>     Agent socket to link. Required.
+  -l, --link <path>       Symlink to point at the socket.
+                          Default: ~/.ssh/agent-forwarded.sock
+  -d, --delay <seconds>   Wait this many whole seconds before any check.
+                          Default: 0.
+  -h, --help              Show this help.
+
+Examples:
+  $PROGRAM --socket "\$SSH_AUTH_SOCK"
+  $PROGRAM --socket "\$SSH_AUTH_SOCK" --delay 2
+EOF
+}
+
+die() {
+    echo "$PROGRAM: $1" >&2
+    exit "${2:-1}"
+}
+
+socket=""
+link="$HOME/.ssh/agent-forwarded.sock"
+delay=0
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -s | --socket)
+            [[ $# -ge 2 ]] || die "--socket needs a path" 2
+            socket="$2"
+            shift 2
+            ;;
+        -l | --link)
+            [[ $# -ge 2 ]] || die "--link needs a path" 2
+            link="$2"
+            shift 2
+            ;;
+        -d | --delay)
+            [[ $# -ge 2 ]] || die "--delay needs a number of seconds" 2
+            delay="$2"
+            shift 2
+            ;;
+        -h | --help) usage; exit 0 ;;
+        *) usage >&2; die "unknown argument: $1" 2 ;;
+    esac
+done
+
+[[ -n "$socket" ]] || { usage >&2; die "--socket is required" 2; }
+[[ "$delay" =~ ^[0-9]+$ ]] || die "--delay needs a whole number of seconds, got: $delay" 2
+
+[[ "$delay" -eq 0 ]] || sleep "$delay"
+
+[[ -S "$socket" ]] || exit 1
+[[ "$socket" != "$link" ]] || exit 0
+[[ "$(readlink "$link" 2>/dev/null || true)" != "$socket" ]] || exit 0
+
+# Homebrew coreutils supplies both names, and neither is guaranteed to be on
+# PATH for every caller. Probing without a timeout still beats not probing.
+timeout_cmd=""
+for candidate in timeout gtimeout; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+        timeout_cmd="$candidate"
+        break
+    fi
+done
+
+agent() {
+    if [[ -n "$timeout_cmd" ]]; then
+        SSH_AUTH_SOCK="$socket" "$timeout_cmd" "$PROBE_TIMEOUT" ssh-add "$@"
+    else
+        SSH_AUTH_SOCK="$socket" ssh-add "$@"
+    fi
+}
+
+# ssh-add -L exits 0 only when the agent lists at least one key.
+keys=$(agent -L 2>/dev/null) || exit 1
+key=${keys%%$'\n'*}
+[[ -n "$key" ]] || exit 1
+
+probe=$(mktemp "${TMPDIR:-/tmp}/$PROGRAM.XXXXXX")
+trap 'rm -f "$probe"' EXIT
+printf '%s\n' "$key" >"$probe"
+
+agent -T "$probe" >/dev/null 2>&1 || exit 1
+ln -sfn "$socket" "$link"
