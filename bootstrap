@@ -253,9 +253,10 @@ step_stow() {
 
     # Codex reads its user-level instructions from AGENTS.md inside CODEX_HOME
     # and has no include directive, so the Claude instruction file and the
-    # overlay it imports are flattened into one generated file there. That file
-    # is written rather than stowed, because the merged form exists only on
-    # disk. The fallback path repeats the CODEX_HOME export in
+    # overlay it imports are flattened into one generated file there. The
+    # Codex-only rules in AGENTS.extra.md, stowed just above, go at the end.
+    # That file is written rather than stowed, because the merged form exists
+    # only on disk. The fallback path repeats the CODEX_HOME export in
     # dot-config/zsh/dot-zshenv, which is not in effect during a fresh
     # machine's first run.
     echo "Generating Codex instructions..."

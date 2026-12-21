@@ -77,6 +77,11 @@ The `codex` step installs the public configuration and hook scripts from `etc/co
 It compares each file before calling sudo and skips files whose contents match.
 Private settings stay in `$CODEX_HOME/config.toml` and take priority over the public defaults.
 
+The `stow` step writes `$CODEX_HOME/AGENTS.md`, which holds the Codex instructions.
+`build-codex-agents-md` copies the Claude Code instruction file and its imports into that file, then appends `dot-config/codex/AGENTS.extra.md`.
+Put a rule that only Codex needs in `AGENTS.extra.md`.
+Do not edit `AGENTS.md`, because the next run of `build-codex-agents-md` replaces it.
+
 The public defaults select high reasoning effort, enable Vim editing and terminal bells, and disable analytics.
 The force-push hook refuses recognized shell commands that rewrite branches with open GitHub pull requests.
 It also refuses those commands when GitHub cannot return the pull request state.
