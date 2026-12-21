@@ -18,6 +18,11 @@ vim_mode_default = true
 notifications = true
 notification_method = "bel"
 notification_condition = "unfocused"
+# The spinner, the thread name, the model with its effort, and the context fill,
+# as Claude Code shows them in the tmux window name. The default project name is
+# left out because tmux puts the title next to the session name, which already
+# names the project.
+terminal_title = ["activity", "thread-name", "model-with-reasoning", "context-used"]
 
 [[hooks.PreToolUse]]
 matcher = "^Bash$"
