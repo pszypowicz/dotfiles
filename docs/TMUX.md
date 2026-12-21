@@ -117,7 +117,7 @@ A window that connects over SSH or mosh, such as iTerm2 on another laptop, canno
 
 ## Claude Code over SSH
 
-When you drive a Claude Code session over SSH or mosh, a hook tells Claude that you cannot see this Mac's screen. Claude then suggests a port forward for a local server, gives URLs and file paths instead of opening them, and puts text to copy in the reply instead of using `pbcopy`. The hook checks the tmux client that shows the pane, so the note follows you when you reattach a session from the other machine. When you come back to the Mac, the next prompt tells Claude that the note no longer applies.
+When you drive a Claude Code session over SSH or mosh, a hook tells Claude that you cannot see this Mac's screen. Claude then suggests a port forward for a local server, gives URLs and file paths instead of opening them, and puts text to copy in the reply instead of using `pbcopy`. The hook checks the tmux client you typed into last, so the note follows you between the Mac and an SSH or mosh login. When you come back to the Mac, the next prompt tells Claude that the note no longer applies.
 
 ## Where this lives
 

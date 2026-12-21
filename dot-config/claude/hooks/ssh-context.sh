@@ -3,16 +3,16 @@
 # mosh, so that its suggestions fit a user who cannot see this machine's
 # screen. A localhost URL, `open`, or `pbcopy` reaches the wrong machine then.
 #
-# over-ssh decides where the user is. In tmux it checks the client that shows
-# the pane or is attached to its session, so a session that started at the Mac
-# and is reattached over ssh changes with the client. SessionStart adds the note whenever the user is
+# over-ssh decides where the user is. In tmux it checks the client with the
+# latest input on the whole server, so the answer follows the user between the
+# Mac and an ssh or mosh login. SessionStart adds the note whenever the user is
 # remote, because /clear and compaction drop earlier context. UserPromptSubmit
 # adds a note only when the answer differs from the previous prompt, which a
 # per-session state file records. SessionEnd removes the file.
 #
-# Every path exits 0. When the check cannot tell (no tmux client is attached
-# to the pane's session), the hook prints nothing. At SessionStart it also
-# clears the state, so that the next prompt adds the note again.
+# Every path exits 0. When the check cannot tell (no client is attached to the
+# tmux server), the hook prints nothing. At SessionStart it also clears the
+# state, so that the next prompt adds the note again.
 set -uo pipefail
 
 usage() {
