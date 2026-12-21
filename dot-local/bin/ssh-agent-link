@@ -23,6 +23,7 @@ set -euo pipefail
 
 PROGRAM=$(basename "$0")
 PROBE_TIMEOUT=5
+RETRY_INTERVAL=5
 
 usage() {
     cat <<EOF
@@ -30,26 +31,34 @@ $PROGRAM - point a fixed path at an ssh agent socket once the agent signs.
 
 Lists the keys of the agent and asks it to sign with the first one. If the
 agent signs, the link is pointed at the socket. Nothing is probed when the
-link already names the socket.
+link already names the socket. With --retry-for, a failed attempt is repeated
+every $RETRY_INTERVAL seconds until the time runs out or the socket goes away.
+
+Each failed attempt and each new link goes to the system log as a message
+that starts with "$PROGRAM:".
 
 Exits 0 when the link names the socket, 1 when the socket is missing or the
 agent does not sign, and 2 for a usage error.
 
 Usage:
   $PROGRAM --socket <path> [--link <path>] [--delay <seconds>]
+           [--retry-for <seconds>]
   $PROGRAM --help
 
 Options:
-  -s, --socket <path>     Agent socket to link. Required.
-  -l, --link <path>       Symlink to point at the socket.
-                          Default: ~/.ssh/agent-forwarded.sock
-  -d, --delay <seconds>   Wait this many whole seconds before any check.
-                          Default: 0.
-  -h, --help              Show this help.
+  -s, --socket <path>         Agent socket to link. Required.
+  -l, --link <path>           Symlink to point at the socket.
+                              Default: ~/.ssh/agent-forwarded.sock
+  -d, --delay <seconds>       Wait this many whole seconds before the first
+                              attempt. Default: 0.
+  -r, --retry-for <seconds>   Repeat a failed attempt for up to this many
+                              whole seconds. Default: 0, one attempt.
+  -h, --help                  Show this help.
 
 Examples:
   $PROGRAM --socket "\$SSH_AUTH_SOCK"
-  $PROGRAM --socket "\$SSH_AUTH_SOCK" --delay 2
+  $PROGRAM --socket "\$SSH_AUTH_SOCK" --delay 2 --retry-for 60
+  log show --last 1h --predicate 'eventMessage CONTAINS "$PROGRAM"'
 EOF
 }
 
@@ -58,9 +67,15 @@ die() {
     exit "${2:-1}"
 }
 
+note() {
+    # macOS drops the logger tag, so the name goes into the message.
+    logger -- "$PROGRAM: $*" 2>/dev/null || true
+}
+
 socket=""
 link="$HOME/.ssh/agent-forwarded.sock"
 delay=0
+retry_for=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -s | --socket)
@@ -78,6 +93,11 @@ while [[ $# -gt 0 ]]; do
             delay="$2"
             shift 2
             ;;
+        -r | --retry-for)
+            [[ $# -ge 2 ]] || die "--retry-for needs a number of seconds" 2
+            retry_for="$2"
+            shift 2
+            ;;
         -h | --help) usage; exit 0 ;;
         *) usage >&2; die "unknown argument: $1" 2 ;;
     esac
@@ -85,12 +105,7 @@ done
 
 [[ -n "$socket" ]] || { usage >&2; die "--socket is required" 2; }
 [[ "$delay" =~ ^[0-9]+$ ]] || die "--delay needs a whole number of seconds, got: $delay" 2
-
-[[ "$delay" -eq 0 ]] || sleep "$delay"
-
-[[ -S "$socket" ]] || exit 1
-[[ "$socket" != "$link" ]] || exit 0
-[[ "$(readlink "$link" 2>/dev/null || true)" != "$socket" ]] || exit 0
+[[ "$retry_for" =~ ^[0-9]+$ ]] || die "--retry-for needs a whole number of seconds, got: $retry_for" 2
 
 # Homebrew coreutils supplies both names, and neither is guaranteed to be on
 # PATH for every caller. Probing without a timeout still beats not probing.
@@ -110,14 +125,66 @@ agent() {
     fi
 }
 
-# ssh-add -L exits 0 only when the agent lists at least one key.
-keys=$(agent -L 2>/dev/null) || exit 1
-key=${keys%%$'\n'*}
-[[ -n "$key" ]] || exit 1
+probe=""
+cleanup() {
+    [[ -z "$probe" ]] || rm -f "$probe"
+}
+trap cleanup EXIT
 
-probe=$(mktemp "${TMPDIR:-/tmp}/$PROGRAM.XXXXXX")
-trap 'rm -f "$probe"' EXIT
-printf '%s\n' "$key" >"$probe"
+# Returns 0 when the link names the socket, 1 when this attempt failed, and 2
+# when the socket is gone. It runs where errexit does not apply, so every
+# step checks its own status.
+try_link() {
+    local current keys key out status
 
-agent -T "$probe" >/dev/null 2>&1 || exit 1
-ln -sfn "$socket" "$link"
+    [[ -S "$socket" ]] || return 2
+    [[ "$socket" != "$link" ]] || return 0
+    current=$(readlink "$link" 2>/dev/null) || current=""
+    [[ "$current" != "$socket" ]] || return 0
+
+    # ssh-add -L exits 0 only when the agent lists at least one key, and a
+    # timeout shows as status 124 with no message.
+    keys=$(agent -L 2>&1) || {
+        status=$?
+        note "listing keys at $socket failed with status $status: ${keys%%$'\n'*}"
+        return 1
+    }
+    key=${keys%%$'\n'*}
+    [[ -n "$key" ]] || { note "agent at $socket listed no keys"; return 1; }
+
+    if [[ -z "$probe" ]]; then
+        probe=$(mktemp "${TMPDIR:-/tmp}/$PROGRAM.XXXXXX") || return 1
+    fi
+    printf '%s\n' "$key" >"$probe" || return 1
+
+    out=$(agent -T "$probe" 2>&1) || {
+        status=$?
+        note "test signature at $socket failed with status $status: ${out%%$'\n'*}"
+        return 1
+    }
+
+    ln -sfn "$socket" "$link" || return 1
+    note "linked $link to $socket"
+}
+
+[[ "$delay" -eq 0 ]] || sleep "$delay"
+
+# A forwarded agent does not always answer the first probe of a new session,
+# so a caller that knows the session has just started can ask for retries.
+deadline=$((SECONDS + retry_for))
+while true; do
+    status=0
+    try_link || status=$?
+    case $status in
+        0) exit 0 ;;
+        2)
+            note "socket $socket is gone"
+            exit 1
+            ;;
+    esac
+    if ((SECONDS + RETRY_INTERVAL > deadline)); then
+        [[ "$retry_for" -eq 0 ]] || note "gave up on $socket after $retry_for seconds"
+        exit 1
+    fi
+    sleep "$RETRY_INTERVAL"
+done
