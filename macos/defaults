@@ -29,6 +29,8 @@ Touches:
     "Reload Page From Origin". The chord is Chrome's hard reload, and it
     replaces Safari's Show Reader binding. A running Safari picks these up
     after a relaunch
+  - Chrome: turn off on-device generative AI, which also deletes the
+    downloaded model
   - Text input: disable auto-capitalization, smart quotes/dashes,
     auto-period, spelling correction, smart-reply suggestions
   - Language & Region: preferred languages English (US) primary, then
@@ -158,6 +160,14 @@ defaults write com.apple.Safari NSUserKeyEquivalents -dict-add "Reload Page From
 # documentation, so a Safari update can rename it and the write then does
 # nothing. The Full Disk Access note above applies here too.
 defaults write com.apple.Safari ShowStandaloneTabBar -bool false
+
+# Chrome: turn off on-device generative AI through its enterprise policy,
+# because the "On-device AI" toggle in Chrome's settings is stored in the
+# Local State file that Chrome rewrites. 1 = do not download or use the
+# models, and Chrome deletes a model it already has. Outside MDM a user
+# default counts as a "recommended" policy. chrome://policy shows whether
+# Chrome picked it up.
+defaults write com.google.Chrome GenAILocalFoundationalModelSettings -int 1
 
 # Text input: disable macOS auto-substitutions (capitalization, smart quotes/dashes,
 # auto-period, spelling correction, smart-reply suggestions).
