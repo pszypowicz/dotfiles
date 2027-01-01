@@ -99,6 +99,10 @@ Use `tmux kill-server` as a last resort. The command discards the state of every
 
 A second Ghostty window attaches to the most recently used session that no other window shows. It never mirrors the first window. If every session is already visible somewhere, Ghostty starts a fresh session at `~`. The result is two windows on two sessions, side by side.
 
+### Open a Ghostty window without tmux
+
+Run `,ghostty-plain`. It works from inside tmux too. It starts a separate Ghostty instance with a plain shell, and the instance quits when you close its last window.
+
 ### Connect over SSH or mosh
 
 An ssh or mosh login, for example from Blink on a phone, attaches the same way as a Ghostty window. If you need a shell without tmux, run `ssh -t <host> TERM_PROGRAM=none zsh -i`.
@@ -123,6 +127,7 @@ When you drive a Claude Code session over SSH or mosh, a hook tells Claude that 
 
 - `dot-config/zsh/dot-zshrc` - runs the attach helper at Ghostty start and at ssh or mosh login
 - `dot-local/bin/tmux-attach-next` - the attach logic, also run remotely by SSH clients
+- `dot-local/bin/,ghostty-plain` - the Ghostty window without tmux
 - `dot-local/bin/tmux-claude-usage` - the Claude usage on the status line of SSH clients, read from the cache of `dot-config/claude/fetch-usage.sh`
 - `dot-local/bin/over-ssh` - the SSH and mosh check that `.zshrc`, the status line, and the Claude Code hook share
 - `dot-config/claude/hooks/ssh-context.sh` - the Claude Code hook that tells Claude about an SSH session

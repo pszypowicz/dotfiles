@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+#
+# ,ghostty-plain - open a Ghostty window that runs a plain shell, without tmux.
+#
+# .zshrc attaches a shell to tmux when TERM_PROGRAM is ghostty and TMUX is
+# empty, so the window gets another TERM_PROGRAM. open hands the caller's
+# environment to the app, so the tmux variables are cleared first. Otherwise a
+# window opened from a tmux pane believes that it is inside that pane.
+set -euo pipefail
+
+PROGRAM=$(basename "$0")
+DRY_RUN=false
+
+usage() {
+    cat <<EOF
+$PROGRAM - open a Ghostty window that runs a plain shell, without tmux.
+
+Starts a separate Ghostty instance with the normal config. The instance
+quits when its last window closes, and it neither saves nor restores windows.
+
+TERM_PROGRAM is "none" in the new shell, so a program that looks for Ghostty
+there does not find it. Run "export TERM_PROGRAM=ghostty" in that shell if
+the program needs it.
+
+Usage:
+  $PROGRAM [--dry-run]
+  $PROGRAM --help
+
+Options:
+  -n, --dry-run   Print the command instead of running it.
+  -h, --help      Show this help.
+
+Examples:
+  $PROGRAM
+  $PROGRAM --dry-run
+EOF
+}
+
+die() {
+    echo "$PROGRAM: $1" >&2
+    exit "${2:-1}"
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -n | --dry-run) DRY_RUN=true; shift ;;
+        -h | --help) usage; exit 0 ;;
+        *) usage >&2; die "unknown argument: $1" 2 ;;
+    esac
+done
+
+cmd=(
+    env -u TMUX -u TMUX_PANE
+    open -na Ghostty.app --args
+    --env=TERM_PROGRAM=none
+    --quit-after-last-window-closed=true
+    --window-save-state=never
+)
+
+if $DRY_RUN; then
+    printf '%q ' "${cmd[@]}"
+    echo
+    exit 0
+fi
+exec "${cmd[@]}"
